@@ -1,0 +1,11 @@
+[Unit]
+Description=Camera Servo
+After=pigpiod.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 run hardware camera_servo_node --ros-args -p vehicle_name:="$VEHICLE_NAME" -r __ns:="/$VEHICLE_NAME"'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

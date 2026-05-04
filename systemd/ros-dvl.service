@@ -1,0 +1,10 @@
+[Unit]
+Description=DVL
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 launch dvl dvl_node.launch.py vehicle_name:="$VEHICLE_NAME"'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

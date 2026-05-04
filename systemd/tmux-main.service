@@ -1,0 +1,10 @@
+[Unit]
+Description=tmux main
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/byobu new-session -s main -d -c "$HOME"
+User=pi
+
+[Install]
+WantedBy=multi-user.target

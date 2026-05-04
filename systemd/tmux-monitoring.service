@@ -1,0 +1,13 @@
+[Unit]
+Description=tmux monitoring
+After=tmux-main.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/pi/bin/monitoring start
+ExecStop=/home/pi/bin/monitoring stop
+RemainAfterExit=yes
+User=pi
+
+[Install]
+WantedBy=multi-user.target

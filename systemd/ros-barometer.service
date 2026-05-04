@@ -1,0 +1,10 @@
+[Unit]
+Description=Barometric pressure sensor
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 run hardware barometer --ros-args -r __ns:=/$VEHICLE_NAME -p device:=/dev/i2c-1 -p update_period_ms:=5'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

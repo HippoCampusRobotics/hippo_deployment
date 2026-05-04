@@ -1,0 +1,12 @@
+[Unit]
+Description=Startup Sequence
+After=ros-spotlight.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/zsh -c 'sleep 5'
+ExecStart=/usr/bin/zsh -i -c 'ros2 service call /$VEHICLE_NAME/spotlight/startup_sequence std_srvs/srv/Trigger {}'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

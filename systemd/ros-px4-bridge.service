@@ -1,0 +1,10 @@
+[Unit]
+Description=PX4 Bridge
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 run visual_localization px4_bridge --ros-args -r __ns:=/$VEHICLE_NAME'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

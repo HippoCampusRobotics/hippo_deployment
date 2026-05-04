@@ -1,0 +1,14 @@
+[Unit]
+Description=PX4 NSH service for FCU reboot and EKF2 restart
+After=ros-xrce-agent.service
+Wants=ros-xrce-agent.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 run hardware nsh_node --ros-args -r __ns:=/$VEHICLE_NAME'
+User=pi
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

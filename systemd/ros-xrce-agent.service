@@ -1,0 +1,10 @@
+[Unit]
+Description=XRCE Agent
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'MicroXRCEAgent serial --dev /dev/fcu_data -b 921600'
+User=pi
+
+[Install]
+WantedBy=multi-user.target

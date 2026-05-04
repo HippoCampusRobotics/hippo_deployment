@@ -1,0 +1,38 @@
+#!/bin/bash
+SESSION_NAME="monitoring"
+
+function stop_monitoring () {
+    byobu kill-session -t "$SESSION_NAME"
+}
+
+function start_monitoring () {
+    byobu new-session -d -s "$SESSION_NAME" -n 'esc' 'journalctl --follow -u ros-esc.service'
+    declare -a names=(
+        "barometer"
+        "camera-servo"
+        "dvl"
+        "front-camera"
+        "mixer"
+	    "nsh"
+        "px4-bridge"
+        "spotlight"
+        "startup-sequence"
+        "xrce-agent"
+    )
+    for name in "${names[@]}";
+    do
+        byobu new-window -t "$SESSION_NAME" -n "$name" "journalctl --follow -u ros-$name.service"
+    done
+}
+
+case "$1" in
+    start)
+        start_monitoring
+        ;;
+    stop)
+        stop_monitoring
+        ;;
+    *)
+        echo "usage: $0 <start | stop>"
+        exit 0
+esac

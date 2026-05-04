@@ -1,0 +1,165 @@
+# Hippo Deployment
+
+Deployment configuration for the HippoCampusRobotics BlueROV / ROS2 / PX4 runtime setup.
+
+This repository contains systemd service files, monitoring-session setup, and device naming rules used to start the robot software stack after boot.
+
+## Repository layout
+
+```text
+hippo-deployment/
+├── systemd/              # systemd unit files for ROS 2 and tmux/byobu services
+├── bin/                  # helper scripts installed on the robot
+├── udev/                 # robot-specific udev rules for stable device names
+└── README.md
+```
+
+## Included services
+
+The `systemd/` directory contains services for the BlueROV runtime stack:
+
+- `ros-xrce-agent.service` — Micro XRCE-DDS Agent for PX4 communication via `/dev/fcu_data`
+- `ros-px4-bridge.service` — visual localization / PX4 odometry bridge
+- `ros-esc.service` — ESC commander and arm service
+- `ros-mixer.service` — actuator command mixer
+- `ros-nsh.service` — PX4 NSH service backend for `/fcu_reboot` and `/ekf2_restart`
+- `ros-barometer.service` — barometer node
+- `ros-dvl.service` — DVL node
+- `ros-front-camera.service` and `ros-vertical-camera.service` — camera nodes
+- `ros-camera-servo.service` — camera servo node
+- `ros-spotlight.service` and `ros-startup-sequence.service` — spotlight control and startup sequence
+- `tmux-main.service` and `tmux-monitoring.service` — byobu/tmux sessions for runtime monitoring
+
+The monitoring script in `bin/monitoring` creates a byobu session with one window per service log.
+
+## Runtime assumptions
+
+These services assume the robot user is `pi` and that the ROS 2 environment is available from the interactive `zsh` setup.
+
+Most services use the environment variable `VEHICLE_NAME`. On the robot this is currently set in the `pi` user's `~/.zshrc`:
+
+```bash
+export VEHICLE_NAME=bluerov01
+```
+
+The service files call `zsh -i -c ...`, so they pick up this value from the interactive shell setup. Check it before starting the services:
+
+```bash
+echo $VEHICLE_NAME
+```
+
+If this variable is missing or wrong, the ROS nodes will start in the wrong namespace or the service names will not match the rest of the robot setup.
+
+The setup also assumes stable serial device symlinks:
+
+- `/dev/fcu_data` — PX4 DDS/Micro XRCE-DDS serial interface
+- `/dev/fcu_debug` — PX4 NSH/debug serial interface
+- `/dev/teensy_data` — Teensy/ESC interface
+
+These are created by `udev/50-serial.rules`.
+
+## Installing on a robot
+
+> **Attention:** This setup depends on the specific robot configuration. Before copying files, check the vehicle name, enabled hardware, serial device names, and which services are actually needed on that robot. Do not blindly enable every service on a different setup.
+
+Copy the service files:
+
+```bash
+sudo cp systemd/*.service /etc/systemd/system/
+```
+
+Copy the monitoring script:
+
+```bash
+sudo install -m 755 bin/monitoring /home/pi/bin/monitoring
+```
+
+Copy robot-specific udev rules:
+
+```bash
+sudo cp udev/50-serial.rules /etc/udev/rules.d/
+# Optional, only if needed for the specific robot:
+# sudo cp udev/50-fcu.rules /etc/udev/rules.d/
+```
+
+Reload systemd and udev:
+
+```bash
+sudo systemctl daemon-reload
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+Enable the services that should start at boot:
+
+```bash
+sudo systemctl enable ros-xrce-agent.service
+sudo systemctl enable ros-px4-bridge.service
+sudo systemctl enable ros-esc.service
+sudo systemctl enable ros-mixer.service
+sudo systemctl enable ros-nsh.service
+sudo systemctl enable ros-barometer.service
+sudo systemctl enable ros-dvl.service
+sudo systemctl enable ros-front-camera.service
+sudo systemctl enable ros-vertical-camera.service
+sudo systemctl enable ros-camera-servo.service
+sudo systemctl enable ros-spotlight.service
+sudo systemctl enable ros-startup-sequence.service
+sudo systemctl enable tmux-main.service
+sudo systemctl enable tmux-monitoring.service
+```
+
+Start or restart services manually:
+
+```bash
+sudo systemctl restart ros-nsh.service
+sudo systemctl restart tmux-monitoring.service
+```
+
+## Verifying the setup
+
+Check systemd state:
+
+```bash
+systemctl status ros-nsh.service
+systemctl status ros-xrce-agent.service
+systemctl status ros-esc.service
+```
+
+Check the expected device symlinks:
+
+```bash
+ls -l /dev/fcu_data /dev/fcu_debug /dev/teensy_data
+```
+
+Check a service status, e.g. the esc:
+
+```bash
+systemctl status ros-esc.service
+```
+
+## Monitoring
+
+Start the monitoring byobu session:
+
+```bash
+/home/pi/bin/monitoring start
+```
+
+Attach to it:
+
+```bash
+byobu attach -t monitoring
+```
+
+Restart the monitoring service:
+
+```bash
+sudo systemctl restart tmux-monitoring.service
+```
+
+## Notes
+
+- `ros-nsh.service` is required for the physical buttons to call `/fcu_reboot` and `/ekf2_restart`.
+- The `buttons` package only creates clients for those services. The service servers are provided by `hardware/nsh_node`.
+- Keep autogenerated or machine-specific files out of this repository unless they are required to recreate the robot setup.

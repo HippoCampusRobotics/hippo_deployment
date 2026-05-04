@@ -1,0 +1,10 @@
+[Unit]
+Description=Mixer
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zsh -i -c 'ros2 run hippo_control actuator_mixer_node --ros-args -r __ns:=/$VEHICLE_NAME --params-file $(ros2 pkg prefix --share hippo_control)/config/actuator_mixer/bluerov_normalized_default.yaml'
+User=pi
+
+[Install]
+WantedBy=multi-user.target
